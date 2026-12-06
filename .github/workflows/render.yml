@@ -1,0 +1,37 @@
+name: Render Masterclass
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify project files
+        run: |
+          test -f package.json
+          test -f src/index.tsx
+          test -f public/presenter.mp4
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install rendering browser
+        run: npx remotion browser ensure
+      - name: Render MP4
+        run: |
+          mkdir -p out
+          npx remotion render src/index.tsx Masterclass out/masterclass.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --gl=swangle
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: Masterclass-1080x1920
+          path: out/masterclass.mp4
+          if-no-files-found: error
